@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wrestling Match Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>MatSide Tracker</h1>
+      <p>Beginner-friendly dual meet &amp; tournament log</p>
+    </header>
+
+    <main>
+      <section id="homeView" class="card">
+        <h2>Get Started</h2>
+        <div class="button-row">
+          <button id="createDualBtn">Create Dual Meet</button>
+          <button id="createTournamentBtn">Create Tournament</button>
+          <button id="viewHistoryBtn" class="secondary">View Past Events</button>
+        </div>
+      </section>
+
+      <section id="dualSetupView" class="card hidden">
+        <div class="section-header">
+          <h2>Dual Meet Setup</h2>
+          <button class="link" data-action="backHome">Back</button>
+        </div>
+        <label class="field">
+          <span>Dual Meet Name</span>
+          <input type="text" id="dualNameInput" placeholder="Example: Eagles vs Tigers" />
+        </label>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Weight</th>
+                <th>Wrestler Name</th>
+              </tr>
+            </thead>
+            <tbody id="dualRosterBody"></tbody>
+          </table>
+        </div>
+        <button id="startDualBtn" class="primary">Start Dual</button>
+      </section>
+
+      <section id="tournamentSetupView" class="card hidden">
+        <div class="section-header">
+          <h2>Tournament Setup</h2>
+          <button class="link" data-action="backHome">Back</button>
+        </div>
+        <label class="field">
+          <span>Tournament Name</span>
+          <input
+            type="text"
+            id="tournamentNameInput"
+            placeholder="Example: County Invitational"
+          />
+        </label>
+
+        <div class="add-wrestler-row">
+          <input type="text" id="tourneyWrestlerName" placeholder="Wrestler name" />
+          <input type="text" id="tourneyWrestlerWeight" placeholder="Weight (e.g. 132)" />
+          <button id="addTournamentWrestlerBtn">Add</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Weight</th>
+              </tr>
+            </thead>
+            <tbody id="tournamentRosterBody"></tbody>
+          </table>
+        </div>
+
+        <button id="startTournamentBtn" class="primary">Start Tournament</button>
+      </section>
+
+      <section id="matchView" class="card hidden">
+        <div class="section-header">
+          <div>
+            <h2 id="eventTitle"></h2>
+            <p id="eventSubtitle"></p>
+          </div>
+          <button class="link" data-action="backHome">Back Home</button>
+        </div>
+        <div class="score-row" id="teamScoreRow"></div>
+        <div id="wrestlerList" class="wrestler-grid"></div>
+      </section>
+
+      <section id="historyView" class="card hidden">
+        <div class="section-header">
+          <h2>Saved Events</h2>
+          <button class="link" data-action="backHome">Back</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <template id="wrestlerTemplate">
+      <div class="wrestler-card">
+        <header>
+          <div>
+            <h3 data-field="name"></h3>
+            <p class="weight" data-field="weight"></p>
+          </div>
+          <div class="record" data-field="record"></div>
+        </header>
+
+        <form class="match-form" autocomplete="off">
+          <label>
+            <span>Opponent</span>
+            <input type="text" name="opponent" />
+          </label>
+
+          <label>
+            <span>Result</span>
+            <select name="result">
+              <option value="Fall">Win by Fall</option>
+              <option value="Tech Fall">Tech Fall</option>
+              <option value="Major Decision">Major Decision</option>
+              <option value="Decision">Decision</option>
+              <option value="Loss">Loss</option>
+              <option value="Forfeit">Forfeit</option>
+              <option value="Injury Default">Injury Default</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Period of Victory</span>
+            <select name="period">
+              <option value="1st">1</option>
+              <option value="2nd">2</option>
+              <option value="3rd">3</option>
+              <option value="OT">OT</option>
+            </select>
+          </label>
+
+          <div class="stat-controls">
+            <div class="stat" data-field="takedowns">
+              <span>TD</span>
+              <div>
+                <button type="button" data-action="decrement">-</button>
+                <span class="value">0</span>
+                <button type="button" data-action="increment">+</button>
+              </div>
+            </div>
+            <div class="stat" data-field="escapes">
+              <span>ESC</span>
+              <div>
+                <button type="button" data-action="decrement">-</button>
+                <span class="value">0</span>
+                <button type="button" data-action="increment">+</button>
+              </div>
+            </div>
+            <div class="stat" data-field="reversals">
+              <span>REV</span>
+              <div>
+                <button type="button" data-action="decrement">-</button>
+                <span class="value">0</span>
+                <button type="button" data-action="increment">+</button>
+              </div>
+            </div>
+            <div class="stat" data-field="nearfall">
+              <span>NF</span>
+              <div>
+                <button type="button" data-action="decrement">-</button>
+                <span class="value">0</span>
+                <button type="button" data-action="increment">+</button>
+              </div>
+            </div>
+            <div class="stat" data-field="stalling">
+              <span>STALL</span>
+              <div>
+                <button type="button" data-action="decrement">-</button>
+                <span class="value">0</span>
+                <button type="button" data-action="increment">+</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="match-score" data-field="score">Score: 0</p>
+          <button type="submit" class="primary">Save Match</button>
+        </form>
+
+        <div class="match-history" data-field="history"></div>
+      </div>
+    </template>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
+
