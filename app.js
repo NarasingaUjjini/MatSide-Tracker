@@ -37,6 +37,11 @@ function wireButtons() {
     showView("historyView");
   });
 
+  qs("#viewStatsBtn").addEventListener("click", () => {
+    renderStatistics();
+    showView("statisticsView");
+  });
+
   document.querySelectorAll('button[data-action="backHome"]').forEach((btn) => {
     btn.addEventListener("click", () => showView("homeView"));
   });
@@ -622,5 +627,162 @@ function savingEventsWithSync() {
       console.error("Failed to sync to GitHub:", error);
     });
   }
+}
+
+// Statistics Functions
+function renderStatistics() {
+  const container = qs("#statisticsContainer");
+  
+  if (!events.length) {
+    container.innerHTML = '<div class="no-stats">No match data yet. Create a dual meet or tournament to start tracking statistics.</div>';
+    return;
+  }
+
+  // Aggregate all wrestlers from all events
+  const wrestlerStats = {};
+  
+  events.forEach((event) => {
+    event.wrestlers.forEach((wrestler) => {
+      if (!wrestlerStats[wrestler.id]) {
+        wrestlerStats[wrestler.id] = {
+          id: wrestler.id,
+          name: wrestler.name,
+          weight: wrestler.weight,
+          matches: []
+        };
+      }
+      wrestlerStats[wrestler.id].matches.push(...wrestler.matches);
+    });
+  });
+
+  const wrestlers = Object.values(wrestlerStats);
+
+  if (!wrestlers.some(w => w.matches.length > 0)) {
+    container.innerHTML = '<div class="no-stats">No matches recorded yet. Log some matches to see statistics.</div>';
+    return;
+  }
+
+  container.innerHTML = wrestlers
+    .filter(w => w.matches.length > 0)
+    .map(wrestler => renderWrestlerStatsCard(wrestler))
+    .join("");
+}
+
+function renderWrestlerStatsCard(wrestler) {
+  const stats = calculateWrestlerStats(wrestler.matches);
+  
+  return `
+    <div class="wrestler-stats-card">
+      <h3>${wrestler.name} (${wrestler.weight} lbs)</h3>
+      
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Record</div>
+          <div class="stat-value">${stats.wins}-${stats.losses}</div>
+          <div class="stat-subtext">${stats.winPercentage}%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Matches</div>
+          <div class="stat-value">${stats.total}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Team Points</div>
+          <div class="stat-value">${stats.totalPoints}</div>
+          <div class="stat-subtext">Avg: ${stats.avgPoints}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pins</div>
+          <div class="stat-value">${stats.pins}</div>
+          <div class="stat-subtext">${stats.pinPercentage}% of wins</div>
+        </div>
+      </div>
+
+      <div class="match-breakdown">
+        <h4>Win Types Breakdown</h4>
+        <div class="breakdown-list">
+          <div class="breakdown-item">
+            <strong>${stats.winTypes.fall}</strong>
+            Falls
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.winTypes.techFall}</strong>
+            Tech Falls
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.winTypes.majorDecision}</strong>
+            Major Decisions
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.winTypes.decision}</strong>
+            Decisions
+          </div>
+        </div>
+      </div>
+
+      <div class="match-breakdown">
+        <h4>Loss Types Breakdown</h4>
+        <div class="breakdown-list">
+          <div class="breakdown-item">
+            <strong>${stats.lossTypes.fall}</strong>
+            Falls
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.lossTypes.techFall}</strong>
+            Tech Falls
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.lossTypes.majorDecision}</strong>
+            Major Decisions
+          </div>
+          <div class="breakdown-item">
+            <strong>${stats.lossTypes.decision}</strong>
+            Decisions
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function calculateWrestlerStats(matches) {
+  const wins = matches.filter(m => isWin(m.result)).length;
+  const losses = matches.filter(m => isLoss(m.result)).length;
+  const total = matches.length;
+  
+  const totalPoints = matches.reduce((sum, m) => sum + teamPointsFromResult(m.result), 0);
+  const avgPoints = total > 0 ? (totalPoints / total).toFixed(2) : 0;
+  
+  const winPercentage = total > 0 ? Math.round((wins / total) * 100) : 0;
+  const pins = matches.filter(m => m.result === "Fall" || m.result === "Win by Fall").length;
+  const pinPercentage = wins > 0 ? Math.round((pins / wins) * 100) : 0;
+  
+  // Win types breakdown
+  const winTypes = {
+    fall: matches.filter(m => m.result === "Fall" || m.result === "Win by Fall").length,
+    techFall: matches.filter(m => m.result === "Tech Fall" || m.result === "Win by Tech Fall").length,
+    majorDecision: matches.filter(m => m.result === "Major Decision" || m.result === "Win by Major Decision").length,
+    decision: matches.filter(m => m.result === "Decision" || m.result === "Win by Decision").length
+  };
+
+  // Loss types breakdown
+  const lossTypes = {
+    fall: matches.filter(m => m.result === "Loss by Fall").length,
+    techFall: matches.filter(m => m.result === "Loss by Tech Fall").length,
+    majorDecision: matches.filter(m => m.result === "Loss by Major Decision").length,
+    decision: matches.filter(m => m.result === "Loss by Decision").length
+  };
+
+  return {
+    wins,
+    losses,
+    total,
+    totalPoints,
+    avgPoints,
+    winPercentage,
+    pins,
+    pinPercentage,
+    winTypes,
+    lossTypes
+  };
 }
 
