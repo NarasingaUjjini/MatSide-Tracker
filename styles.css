@@ -12,8 +12,8 @@ body {
 .app-header {
   text-align: center;
   padding: 2rem 1rem 1rem;
-  background: linear-gradient(135deg, #132a7a, #217ab7);
-  color: #fff;
+  background: linear-gradient(135deg, #8B0000, #FFD700);
+  color: #000;
 }
 
 .app-header h1 {
@@ -28,7 +28,7 @@ body {
 
 main {
   max-width: 1100px;
-  margin: -2rem auto 3rem;
+  margin: 2rem auto 3rem;
   padding: 0 1rem;
 }
 
@@ -50,13 +50,25 @@ main {
   flex-wrap: wrap;
 }
 
+.home-card {
+  text-align: center;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.home-buttons {
+  flex-direction: column;
+  align-items: center;
+}
+
 button {
   border: none;
   border-radius: 8px;
   padding: 0.75rem 1.2rem;
   font-size: 1rem;
   cursor: pointer;
-  background: #132a7a;
+  background: #8B0000;
   color: #fff;
   transition: opacity 0.2s ease;
 }
@@ -66,7 +78,8 @@ button.secondary {
 }
 
 button.primary {
-  background: #217ab7;
+  background: #FFD700;
+  color: #000;
 }
 
 button.danger {
@@ -80,7 +93,7 @@ button:disabled {
 
 button.link {
   background: transparent;
-  color: #132a7a;
+  color: #8B0000;
   padding: 0.25rem 0.5rem;
 }
 
@@ -97,6 +110,16 @@ select {
   border: 1px solid #cbd1e2;
   border-radius: 8px;
   font-size: 1rem;
+}
+
+textarea {
+  padding: 0.65rem;
+  border: 1px solid #cbd1e2;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
 }
 
 .table-wrapper {
@@ -151,6 +174,19 @@ td {
   align-items: baseline;
 }
 
+.wrestler-card header .record {
+  margin-left: auto;
+}
+
+.wrestler-switch-btn {
+  background: #FFD700;
+  color: #000;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+
 .wrestler-card h3 {
   margin: 0;
 }
@@ -163,7 +199,7 @@ td {
 
 .record {
   font-weight: 600;
-  color: #132a7a;
+  color: #8B0000;
 }
 
 .match-form {
@@ -215,7 +251,7 @@ td {
   margin: 0;
   font-weight: 600;
   text-align: center;
-  color: #217ab7;
+  color: #8B0000;
 }
 
 .match-history {
@@ -257,11 +293,109 @@ td {
 }
 
 .score-pill {
-  background: #132a7a;
+  background: #8B0000;
   color: #fff;
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
   font-weight: 600;
+}
+
+.app-footer {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  color: #5a6b89;
+  font-size: 0.85rem;
+  border-top: 1px solid #e7ecf5;
+  margin-top: 2rem;
+}
+
+.sync-section {
+  margin-top: 1.5rem;
+}
+
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-content {
+  background: #fff;
+  border-radius: 16px;
+  padding: 0;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid #e7ecf5;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.modal-close {
+  background: transparent;
+  color: #5a6b89;
+  font-size: 1.8rem;
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.modal-body p {
+  margin: 0 0 1.5rem;
+  color: #5a6b89;
+}
+
+.modal-body small {
+  display: block;
+  color: #8B0000;
+  margin-top: 0.35rem;
+}
+
+.modal-body small a {
+  color: #8B0000;
+  text-decoration: none;
+}
+
+.modal-body small a:hover {
+  text-decoration: underline;
+}
+
+.modal-body code {
+  background: #f7f9ff;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9rem;
 }
 
 @media (max-width: 700px) {

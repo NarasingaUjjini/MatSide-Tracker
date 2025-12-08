@@ -10,16 +10,21 @@
   <body>
     <header class="app-header">
       <h1>MatSide Tracker</h1>
-      <p>Beginner-friendly dual meet &amp; tournament log</p>
     </header>
 
     <main>
-      <section id="homeView" class="card">
+      <section id="homeView" class="card home-card">
         <h2>Get Started</h2>
-        <div class="button-row">
+        <div class="button-row home-buttons">
           <button id="createDualBtn">Create Dual Meet</button>
           <button id="createTournamentBtn">Create Tournament</button>
           <button id="viewHistoryBtn" class="secondary">View Past Events</button>
+        </div>
+        <div id="syncStatus" class="sync-section hidden">
+          <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid #e7ecf5;">
+          <h3 style="margin-top: 0; font-size: 1rem;">Cloud Sync (Optional)</h3>
+          <button id="syncSettingsBtn" class="secondary" style="width: 100%;">Setup GitHub Sync</button>
+          <p id="syncStatusText" style="font-size: 0.9rem; color: #5a6b89; margin: 0.5rem 0 0;"></p>
         </div>
       </section>
 
@@ -32,12 +37,17 @@
           <span>Dual Meet Name</span>
           <input type="text" id="dualNameInput" placeholder="Example: Eagles vs Tigers" />
         </label>
+        <label class="field">
+          <span>Date (Optional)</span>
+          <input type="date" id="dualDateInput" />
+        </label>
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
                 <th>Weight</th>
                 <th>Wrestler Name</th>
+                <th>Secondary Wrestler (Optional)</th>
               </tr>
             </thead>
             <tbody id="dualRosterBody"></tbody>
@@ -58,6 +68,10 @@
             id="tournamentNameInput"
             placeholder="Example: County Invitational"
           />
+        </label>
+        <label class="field">
+          <span>Date (Optional)</span>
+          <input type="date" id="tournamentDateInput" />
         </label>
 
         <div class="add-wrestler-row">
@@ -122,10 +136,13 @@
             <span>Result</span>
             <select name="result">
               <option value="Fall">Win by Fall</option>
-              <option value="Tech Fall">Tech Fall</option>
-              <option value="Major Decision">Major Decision</option>
-              <option value="Decision">Decision</option>
-              <option value="Loss">Loss</option>
+              <option value="Tech Fall">Win by Tech Fall</option>
+              <option value="Major Decision">Win by Major Decision</option>
+              <option value="Decision">Win by Decision</option>
+              <option value="Loss by Fall">Loss by Fall</option>
+              <option value="Loss by Tech Fall">Loss by Tech Fall</option>
+              <option value="Loss by Major Decision">Loss by Major Decision</option>
+              <option value="Loss by Decision">Loss by Decision</option>
               <option value="Forfeit">Forfeit</option>
               <option value="Injury Default">Injury Default</option>
             </select>
@@ -184,6 +201,11 @@
             </div>
           </div>
 
+          <label>
+            <span>Match Notes (Optional)</span>
+            <textarea name="notes" placeholder="Add any notes about the match..."></textarea>
+          </label>
+
           <p class="match-score" data-field="score">Score: 0</p>
           <button type="submit" class="primary">Save Match</button>
         </form>
@@ -192,6 +214,52 @@
       </div>
     </template>
 
+    <div id="syncModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>GitHub Cloud Sync</h2>
+          <button class="modal-close" data-action="closeSyncModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>Save your wrestling data to GitHub for access across devices.</p>
+          
+          <label class="field">
+            <span>GitHub Personal Access Token</span>
+            <input type="password" id="githubToken" placeholder="ghp_..." />
+            <small>Create at: <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a></small>
+          </label>
+
+          <label class="field">
+            <span>GitHub Repository Name</span>
+            <input type="text" id="githubRepo" placeholder="wrestling-data" />
+            <small>Will be created if it doesn't exist</small>
+          </label>
+
+          <div style="margin: 1.5rem 0; padding: 1rem; background: #f7f9ff; border-radius: 8px;">
+            <strong>Setup Instructions:</strong>
+            <ol style="margin: 0.5rem 0 0; padding-left: 1.2rem;">
+              <li>Go to <a href="https://github.com/settings/tokens" target="_blank">GitHub Settings → Tokens</a></li>
+              <li>Click "Generate new token (classic)"</li>
+              <li>Select scopes: <code>repo</code> and <code>delete_repo</code></li>
+              <li>Copy the token and paste it above</li>
+            </ol>
+          </div>
+
+          <div class="button-row">
+            <button id="connectGitHubBtn" class="primary">Connect GitHub</button>
+            <button id="disconnectGitHubBtn" class="danger hidden">Disconnect</button>
+            <button class="secondary" data-action="closeSyncModal">Cancel</button>
+          </div>
+          <p id="syncMessage" style="font-size: 0.9rem; margin-top: 1rem;"></p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <p>Made by Narasinga Ujjini Havildar, Torrey Pines Class of '26</p>
+    </footer>
+
+    <script src="github-sync.js"></script>
     <script src="app.js" defer></script>
   </body>
 </html>

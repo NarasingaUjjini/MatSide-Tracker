@@ -46,7 +46,16 @@ function wireButtons() {
   qs("#addTournamentWrestlerBtn").addEventListener("click", addTournamentWrestler);
   qs("#tournamentRosterBody").addEventListener("click", handleTournamentRemove);
   qs("#wrestlerList").addEventListener("click", handleStatButton);
+  qs("#wrestlerList").addEventListener("click", handleWrestlerSwitch);
   qs("#wrestlerList").addEventListener("submit", handleMatchFormSubmit);
+  
+  // GitHub sync buttons
+  qs("#syncSettingsBtn").addEventListener("click", openSyncModal);
+  qs("#connectGitHubBtn").addEventListener("click", connectGitHub);
+  qs("#disconnectGitHubBtn").addEventListener("click", disconnectGitHub);
+  document.querySelectorAll('button[data-action="closeSyncModal"]').forEach((btn) => {
+    btn.addEventListener("click", closeSyncModal);
+  });
 }
 
 function showView(viewId) {
@@ -67,6 +76,9 @@ function renderDualRosterInputs() {
       <td>
         <input type="text" data-weight="${weight}" data-index="${index}" placeholder="Wrestler name" />
       </td>
+      <td>
+        <input type="text" data-weight="${weight}" data-index="${index}" data-secondary="true" placeholder="Secondary wrestler (optional)" />
+      </td>
     `;
     tbody.appendChild(row);
   });
@@ -74,11 +86,13 @@ function renderDualRosterInputs() {
 
 function resetDualInputs() {
   qs("#dualNameInput").value = "";
+  qs("#dualDateInput").value = "";
   renderDualRosterInputs();
 }
 
 function resetTournamentInputs() {
   qs("#tournamentNameInput").value = "";
+  qs("#tournamentDateInput").value = "";
   qs("#tourneyWrestlerName").value = "";
   qs("#tourneyWrestlerWeight").value = "";
   tournamentRosterBuffer = [];
@@ -87,12 +101,24 @@ function resetTournamentInputs() {
 
 function startDual() {
   const name = qs("#dualNameInput").value.trim() || "Untitled Dual";
-  const inputs = [...document.querySelectorAll("#dualRosterBody input")];
+  const date = qs("#dualDateInput").value || null;
+  const inputs = [...document.querySelectorAll("#dualRosterBody input:not([data-secondary])")];
   const wrestlers = inputs
-    .map((input) => ({
-      name: input.value.trim(),
-      weight: input.dataset.weight,
-    }))
+    .map((input) => {
+      const weight = input.dataset.weight;
+      const index = input.dataset.index;
+      const primaryName = input.value.trim();
+      const secondaryInput = document.querySelector(
+        `#dualRosterBody input[data-weight="${weight}"][data-secondary="true"]`
+      );
+      const secondaryName = secondaryInput ? secondaryInput.value.trim() : "";
+      
+      return {
+        name: primaryName,
+        weight: weight,
+        secondary: secondaryName || null,
+      };
+    })
     .filter((w) => w.name);
 
   if (!wrestlers.length) {
@@ -100,7 +126,7 @@ function startDual() {
     return;
   }
 
-  const event = buildEvent(name, "dual", wrestlers);
+  const event = buildEvent(name, "dual", wrestlers, date);
   events.push(event);
   saveEvents();
   openEvent(event.id);
@@ -144,28 +170,33 @@ function renderTournamentRoster() {
 
 function startTournament() {
   const name = qs("#tournamentNameInput").value.trim() || "Untitled Tournament";
+  const date = qs("#tournamentDateInput").value || null;
   if (!tournamentRosterBuffer.length) {
     alert("Add at least one wrestler before starting.");
     return;
   }
-  const event = buildEvent(name, "tournament", tournamentRosterBuffer);
+  const event = buildEvent(name, "tournament", tournamentRosterBuffer, date);
   events.push(event);
   saveEvents();
   openEvent(event.id);
 }
 
-function buildEvent(name, type, wrestlers) {
+function buildEvent(name, type, wrestlers, date = null) {
   return {
     id: crypto.randomUUID(),
     name,
     type,
+    date: date || null,
     createdAt: new Date().toISOString(),
     wrestlers: wrestlers.map((w) => ({
       id: crypto.randomUUID(),
       name: w.name,
       weight: w.weight,
+      secondary: w.secondary || null,
+      isSecondary: false,
       matches: [],
     })),
+    teamScores: { us: 0, opponent: 0 },
   };
 }
 
@@ -192,13 +223,17 @@ function renderTeamScore(event) {
   if (event.type !== "dual") {
     return;
   }
-  const total = event.wrestlers.reduce(
+  const ourScore = event.wrestlers.reduce(
     (sum, w) => sum + w.matches.reduce((s, m) => s + teamPointsFromResult(m.result), 0),
+    0
+  );
+  const opponentScore = event.wrestlers.reduce(
+    (sum, w) => sum + w.matches.reduce((s, m) => s + opponentPointsFromResult(m.result), 0),
     0
   );
   const pill = document.createElement("span");
   pill.className = "score-pill";
-  pill.textContent = `Team Score: ${total}`;
+  pill.textContent = `Team Score: ${ourScore}-${opponentScore}`;
   row.appendChild(pill);
 }
 
@@ -210,11 +245,24 @@ function renderWrestlerCards(event) {
     const clone = template.content.cloneNode(true);
     const card = clone.querySelector(".wrestler-card");
     card.dataset.wrestlerId = wrestler.id;
-    card.querySelector('[data-field="name"]').textContent = wrestler.name || "Unnamed";
+    
+    const displayName = wrestler.isSecondary ? wrestler.secondary : wrestler.name;
+    card.querySelector('[data-field="name"]').textContent = displayName || "Unnamed";
     card.querySelector('[data-field="weight"]').textContent = `${wrestler.weight} lbs`;
     card.querySelector('[data-field="record"]').textContent = formatRecord(wrestler.matches);
     card.querySelector(".match-form").dataset.wrestlerId = wrestler.id;
     card.querySelector('[data-field="history"]').innerHTML = renderMatchHistory(wrestler.matches);
+    
+    // Add switch button if secondary wrestler exists
+    if (wrestler.secondary) {
+      const switchBtn = document.createElement("button");
+      switchBtn.type = "button";
+      switchBtn.className = "wrestler-switch-btn";
+      switchBtn.textContent = wrestler.isSecondary ? `Switch to ${wrestler.name}` : `Switch to ${wrestler.secondary}`;
+      switchBtn.dataset.wrestlerId = wrestler.id;
+      card.querySelector("header").appendChild(switchBtn);
+    }
+    
     container.appendChild(clone);
   });
 }
@@ -232,6 +280,7 @@ function renderMatchHistory(matches) {
         <li>
           <strong>${match.result}</strong> vs ${match.opponent || "Unknown"} •
           Score ${match.score} • ${match.period}
+          ${match.notes ? `<br><em>Notes: ${match.notes}</em>` : ""}
         </li>
       `
       ),
@@ -249,6 +298,25 @@ function handleStatButton(event) {
   if (button.dataset.action === "decrement") value = Math.max(0, value - 1);
   valueSpan.textContent = value;
   updateScorePreview(button.closest(".wrestler-card"));
+}
+
+function handleWrestlerSwitch(event) {
+  if (!event.target.classList.contains("wrestler-switch-btn")) return;
+  const button = event.target;
+  const wrestlerId = button.dataset.wrestlerId;
+  switchWrestler(wrestlerId);
+}
+
+function switchWrestler(wrestlerId) {
+  const event = getActiveEvent();
+  if (!event) return;
+  
+  const wrestler = event.wrestlers.find((w) => w.id === wrestlerId);
+  if (!wrestler || !wrestler.secondary) return;
+  
+  wrestler.isSecondary = !wrestler.isSecondary;
+  saveEvents();
+  renderWrestlerCards(event);
 }
 
 function updateScorePreview(card) {
@@ -280,6 +348,7 @@ function handleMatchFormSubmit(event) {
     opponent: form.opponent.value.trim(),
     result: form.result.value,
     period: form.period.value,
+    notes: form.notes.value.trim() || null,
     ...stats,
     score: calculateMatchScore(stats),
     matchType: getActiveEvent().type,
@@ -324,10 +393,30 @@ function teamPointsFromResult(result) {
     case "Injury Default":
       return 6;
     case "Tech Fall":
+    case "Win by Tech Fall":
       return 5;
     case "Major Decision":
+    case "Win by Major Decision":
       return 4;
     case "Decision":
+    case "Win by Decision":
+      return 3;
+    default:
+      return 0;
+  }
+}
+
+function opponentPointsFromResult(result) {
+  switch (result) {
+    case "Loss by Fall":
+    case "Forfeit":
+    case "Injury Default":
+      return 6;
+    case "Loss by Tech Fall":
+      return 5;
+    case "Loss by Major Decision":
+      return 4;
+    case "Loss by Decision":
       return 3;
     default:
       return 0;
@@ -336,12 +425,16 @@ function teamPointsFromResult(result) {
 
 function formatRecord(matches) {
   const wins = matches.filter((m) => isWin(m.result)).length;
-  const losses = matches.filter((m) => m.result === "Loss").length;
+  const losses = matches.filter((m) => isLoss(m.result)).length;
   return `${wins}-${losses}`;
 }
 
 function isWin(result) {
-  return !["Loss"].includes(result);
+  return result.startsWith("Win by") || ["Fall", "Tech Fall", "Major Decision", "Decision", "Forfeit", "Injury Default"].includes(result);
+}
+
+function isLoss(result) {
+  return result.startsWith("Loss by");
 }
 
 function renderHistoryList() {
@@ -381,6 +474,12 @@ function renderHistoryList() {
 
 function saveEvents() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+  // Also sync to GitHub if connected
+  if (githubSync && githubSync.isConnected()) {
+    githubSync.uploadData(events).catch((error) => {
+      console.error("Failed to sync to GitHub:", error);
+    });
+  }
 }
 
 function loadEvents() {
@@ -411,5 +510,117 @@ function deleteEvent(eventId) {
   }
   saveEvents();
   renderHistoryList();
+}
+
+// GitHub Sync Functions
+function openSyncModal() {
+  qs("#syncModal").classList.remove("hidden");
+  updateSyncModalUI();
+}
+
+function closeSyncModal() {
+  qs("#syncModal").classList.add("hidden");
+  qs("#githubToken").value = "";
+  qs("#syncMessage").textContent = "";
+}
+
+function updateSyncModalUI() {
+  const isConnected = githubSync.isConnected();
+  qs("#connectGitHubBtn").classList.toggle("hidden", isConnected);
+  qs("#disconnectGitHubBtn").classList.toggle("hidden", !isConnected);
+  qs("#githubToken").disabled = isConnected;
+  qs("#githubRepo").disabled = isConnected;
+  
+  if (isConnected) {
+    qs("#githubRepo").value = githubSync.repo;
+    qs("#syncMessage").textContent = `✓ Connected to ${githubSync.owner}/${githubSync.repo}`;
+    qs("#syncMessage").style.color = "green";
+  } else {
+    qs("#githubRepo").value = "";
+    qs("#syncMessage").textContent = "";
+  }
+  
+  // Update home view sync status
+  const syncSection = qs("#syncStatus");
+  if (githubSync.isConnected()) {
+    syncSection.classList.remove("hidden");
+    qs("#syncStatusText").textContent = `✓ Synced to ${githubSync.owner}/${githubSync.repo}`;
+  } else {
+    syncSection.classList.add("hidden");
+  }
+}
+
+async function connectGitHub() {
+  const token = qs("#githubToken").value.trim();
+  const repo = qs("#githubRepo").value.trim();
+  const message = qs("#syncMessage");
+
+  if (!token || !repo) {
+    message.textContent = "❌ Please fill in all fields";
+    message.style.color = "#c62828";
+    return;
+  }
+
+  message.textContent = "Connecting...";
+  message.style.color = "#5a6b89";
+
+  try {
+    // Test connection
+    const testResponse = await fetch('https://api.github.com/user', {
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    });
+
+    if (!testResponse.ok) {
+      throw new Error("Invalid token");
+    }
+
+    const userData = await testResponse.json();
+    const owner = userData.login;
+
+    // Create repo if needed
+    githubSync.saveCredentials(token, repo, owner);
+    const repoCreated = await githubSync.createRepositoryIfNeeded();
+
+    if (!repoCreated) {
+      throw new Error("Failed to create or access repository");
+    }
+
+    // Upload current data
+    await githubSync.uploadData(events);
+
+    message.textContent = "✓ Connected successfully! Data synced to GitHub.";
+    message.style.color = "green";
+    
+    setTimeout(() => {
+      updateSyncModalUI();
+    }, 1000);
+
+  } catch (error) {
+    message.textContent = `❌ Connection failed: ${error.message}`;
+    message.style.color = "#c62828";
+    githubSync.clearCredentials();
+  }
+}
+
+async function disconnectGitHub() {
+  if (window.confirm("Disconnect GitHub sync? Your local data will remain.")) {
+    githubSync.clearCredentials();
+    updateSyncModalUI();
+    qs("#syncMessage").textContent = "Disconnected";
+    qs("#syncMessage").style.color = "#5a6b89";
+  }
+}
+
+// Modified saveEvents to also sync to GitHub
+function savingEventsWithSync() {
+  saveEvents();
+  if (githubSync.isConnected()) {
+    githubSync.uploadData(events).catch((error) => {
+      console.error("Failed to sync to GitHub:", error);
+    });
+  }
 }
 
